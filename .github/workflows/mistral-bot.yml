@@ -73,12 +73,16 @@ jobs:
       - name: Prepare review diff and prompt
         if: steps.dedupe.outputs.skip != 'true'
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE_REF: ${{ github.event.pull_request.base.ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          git fetch --no-tags origin "${BASE_REF}"
+          if ! git rev-parse --verify "origin/${BASE_REF}" >/dev/null 2>&1; then
+            AUTH_B64=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${AUTH_B64}" fetch --no-tags origin "${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          fi
           git diff --no-ext-diff "origin/${BASE_REF}...HEAD" > /tmp/pr.diff
           python3 - << 'PYEOF'
           import os, pathlib
