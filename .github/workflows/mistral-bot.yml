@@ -90,7 +90,7 @@ jobs:
           truncated = ""
           if len(diff) > 120000:
               diff = diff[:120000]
-              truncated = "\n\n[Diff truncated at 120,000 chars; use read_file/grep for remaining files.]\n"
+              truncated = "\n\n[Diff truncated at 120,000 chars; review the shown diff directly without calling bash/grep.]\n"
           prompt = (
               f"You are an independent, objective code reviewer for PR #{os.environ['PR_NUMBER']} "
               f"(head {os.environ['HEAD_SHA']}).\n"
@@ -98,6 +98,7 @@ jobs:
               "Review the diff below for real bugs, security flaws, broken tests, or regressions.\n"
               "Use numbered findings tagged [BLOCK], [FIX], or [NIT]. If clean, write 'No findings.'\n"
               "End with a final line: `VERDICT: APPROVE` or `VERDICT: BLOCK`.\n"
+              "Do NOT call bash or shell tools; respond directly in markdown (use read_file only if essential).\n"
               "Be concise. Never echo secrets or environment variables.\n\n"
               "<<<PR_DIFF_START>>>\n"
               f"{diff}{truncated}\n"
@@ -118,8 +119,7 @@ jobs:
             --auto-approve \
             --trust \
             --enabled-tools read_file \
-            --enabled-tools grep \
-            --max-turns 6 \
+            --max-turns 8 \
             --max-price 0.25 \
             --time-limit 180 \
             --output-dir /tmp/vibe-out \
